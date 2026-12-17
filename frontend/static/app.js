@@ -2730,9 +2730,83 @@ function buildContinuousPages(topics, metrics, firstPageMaxH = null) {
   topics.forEach(topic => {
     let isFirstInTopic = true;
 
+    // Helper to split long Markdown notes into atomic blocks for clean column/page breaks
+    const splitNoteBlocks = (mdText) => {
+      const lines = String(mdText || "").replace(/\r\n/g, "\n").replace(/\r/g, "\n").split("\n");
+      const blocks = [];
+      let i = 0;
+      while (i < lines.length) {
+        const ln = lines[i];
+        const st = ln.trim();
+        if (!st) { i++; continue; }
+        // Fenced code block ```...```
+        if (st.startsWith("```")) {
+          const buf = [ln];
+          i++;
+          while (i < lines.length && !lines[i].trim().startsWith("```")) {
+            buf.push(lines[i]);
+            i++;
+          }
+          if (i < lines.length) { buf.push(lines[i]); i++; }
+          blocks.push(buf.join("\n"));
+          continue;
+        }
+        // Block math $$...$$
+        if (st.startsWith("$$")) {
+          const buf = [ln];
+          if (!st.endsWith("$$") || st === "$$") {
+            i++;
+            while (i < lines.length && !lines[i].trim().endsWith("$$")) {
+              buf.push(lines[i]);
+              i++;
+            }
+            if (i < lines.length) { buf.push(lines[i]); i++; }
+          } else {
+            i++;
+          }
+          blocks.push(buf.join("\n"));
+          continue;
+        }
+        // Blockquote / Callout
+        if (st.startsWith(">")) {
+          const buf = [];
+          while (i < lines.length && lines[i].trim().startsWith(">")) {
+            buf.push(lines[i]);
+            i++;
+          }
+          blocks.push(buf.join("\n"));
+          continue;
+        }
+        // Table
+        if (st.includes("|") && i + 1 < lines.length && /^\|?[\s:\-]+\|[\s:\-|]*$/.test(lines[i + 1].trim())) {
+          const buf = [ln, lines[i + 1]];
+          i += 2;
+          while (i < lines.length && lines[i].trim() && lines[i].includes("|")) {
+            buf.push(lines[i]);
+            i++;
+          }
+          blocks.push(buf.join("\n"));
+          continue;
+        }
+        // Regular paragraph / heading / list chunk up to next blank line or special block
+        const buf = [ln];
+        i++;
+        while (i < lines.length) {
+          const nxt = lines[i].trim();
+          if (!nxt || nxt.startsWith("```") || nxt.startsWith("$$") || nxt.startsWith(">") || /^#{1,4}\s+/.test(nxt) || /^(?:-{3,}|\*{3,}|_{3,})$/.test(nxt)) break;
+          if (nxt.includes("|") && i + 1 < lines.length && /^\|?[\s:\-]+\|[\s:\-|]*$/.test(lines[i + 1].trim())) break;
+          buf.push(lines[i]);
+          i++;
+        }
+        blocks.push(buf.join("\n"));
+      }
+      return blocks;
+    };
+
     // 2. Measure and place all snippets for this topic
     topic.snippets.forEach(s => {
       measureDiv.innerHTML = cardHtml(s, topic, cardW, isFirstInTopic);
+      if (s.kind === "note") renderMarkdownMath(measureDiv);
       let h = measureDiv.firstElementChild.getBoundingClientRect().height + mbPx;
 
       // The last snippet in a column will have its margin-bottom removed.
@@ -2746,6 +2820,60 @@ function buildContinuousPages(topics, metrics, firstPageMaxH = null) {
         else pageData.col2.push(item);
         currentColumnHeight += h;
         isFirstInTopic = false;
+        return;
+      }
+
+      if (s.kind === "note" && (s.notes || "").trim()) {
+        const blocks = splitNoteBlocks(s.notes);
+        let startIdx = 0;
+        let currentPart = 1;
+        while (startIdx < blocks.length) {
+          let spaceForThisPart = getColMaxH() + mbPx - currentColumnHeight;
+          if (spaceForThisPart < 80) {
+            newColumn();
+            spaceForThisPart = getColMaxH() + mbPx;
+          }
+          let passIsFirst = isFirstInTopic && currentPart === 1;
+          let low = startIdx + 1;
+          let high = blocks.length;
+          let bestEnd = startIdx;
+          const baseS = { ...s };
+          if (currentPart > 1) {
+            baseS.title = `${s.title} (cont.)`;
+            baseS.subtitle = "";
+          }
+          while (low <= high) {
+            const mid = Math.floor((low + high) / 2);
+            baseS.notes = blocks.slice(startIdx, mid).join("\n\n");
+            measureDiv.innerHTML = cardHtml(baseS, topic, cardW, passIsFirst);
+            renderMarkdownMath(measureDiv);
+            const testH = measureDiv.firstElementChild.getBoundingClientRect().height + mbPx;
+            if (testH <= spaceForThisPart) {
+              bestEnd = mid;
+              low = mid + 1;
+            } else {
+              high = mid - 1;
+            }
+          }
+          if (bestEnd === startIdx) {
+            if (currentColumnHeight > 0) {
+              newColumn();
+              continue;
+            }
+            bestEnd = startIdx + 1;
+          }
+          baseS.notes = blocks.slice(startIdx, bestEnd).join("\n\n");
+          measureDiv.innerHTML = cardHtml(baseS, topic, cardW, passIsFirst);
+          renderMarkdownMath(measureDiv);
+          const partH = measureDiv.firstElementChild.getBoundingClientRect().height + mbPx;
+          const item = { type: "snippet", html: cardHtml(baseS, topic, cardW, passIsFirst), height: partH, topic: topic, snippet: baseS };
+          if (isLeftCol) pageData.col1.push(item);
+          else pageData.col2.push(item);
+          currentColumnHeight += partH;
+          isFirstInTopic = false;
+          startIdx = bestEnd;
+          currentPart++;
+        }
         return;
       }
 

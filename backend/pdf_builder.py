@@ -878,19 +878,19 @@ body {{ font-family: 'Inter', sans-serif; color: #2C2C2A; margin: 0; }}
 .card-note-body ul, .card-note-body ol {{ margin: 0 0 6px; padding-left: 16px; }}
 .card-note-body ul ul, .card-note-body ol ol, .card-note-body ul ol, .card-note-body ol ul {{ margin: 2px 0 2px; }}
 .card-note-body li {{ margin-bottom: 2px; }}
-.card-note-body li.md-task-item {{ list-style: none; margin-left: -14px; display: flex; align-items: flex-start; gap: 5px; }}
-.card-note-body li.md-task-item input[type="checkbox"] {{ margin: 2px 0 0; accent-color: {accent_color}; width: 11px; height: 11px; flex-shrink: 0; }}
+.card-note-body li.md-task-item {{ list-style: none; position: relative; padding-left: 18px; margin-left: -16px; }}
+.card-note-body li.md-task-item > input[type="checkbox"] {{ position: absolute; left: 0; top: 2.5px; margin: 0; accent-color: {accent_color}; width: 11px; height: 11px; }}
 .card-note-body li.md-task-item.is-checked > span {{ text-decoration: line-through; color: #6B7280; }}
 .card-note-body code.md-inline-code {{
-  font-family: '{resolved_family}', monospace; font-size: 9.5px;
+  font-family: '{resolved_family}', monospace; font-size: 9.2px;
   background: rgba(0, 0, 0, 0.055); color: #B91C1C;
   padding: 1px 4px; border-radius: 3px;
 }}
 .card-note-body pre.md-code-block {{
   background: #F4F4F5; border: 1px solid #E4E4E7; border-radius: 5px;
-  padding: 6px 8px; margin: 0 0 6px; overflow-x: auto;
-  font-family: '{resolved_family}', monospace; font-size: 9px; line-height: 1.4; color: #18181B;
-  white-space: pre-wrap; word-break: break-word;
+  padding: 5px 7px; margin: 0 0 6px; overflow-x: hidden;
+  font-family: '{resolved_family}', monospace; font-size: 8.6px; line-height: 1.38; color: #18181B;
+  white-space: pre-wrap; word-break: break-word; break-inside: avoid;
 }}
 .card-note-body pre.md-code-block code {{ font-family: inherit; font-size: inherit; background: none; padding: 0; color: inherit; }}
 .card-note-body mark.md-mark {{ background: #FEF08A; color: #18181B; padding: 0 3px; border-radius: 2px; }}
@@ -903,7 +903,7 @@ body {{ font-family: 'Inter', sans-serif; color: #2C2C2A; margin: 0; }}
 }}
 .card-note-body .md-callout {{
   border-left: 3px solid #3B82F6; background: rgba(59, 130, 246, 0.07);
-  border-radius: 0 5px 5px 0; padding: 5px 8px; margin: 0 0 6px;
+  border-radius: 0 5px 5px 0; padding: 5px 8px; margin: 0 0 6px; break-inside: avoid;
 }}
 .card-note-body .md-callout-title {{
   display: flex; align-items: center; gap: 5px; font-weight: 700; font-size: 10px;
@@ -918,8 +918,8 @@ body {{ font-family: 'Inter', sans-serif; color: #2C2C2A; margin: 0; }}
 .card-note-body .md-callout-danger .md-callout-title, .card-note-body .md-callout-important .md-callout-title, .card-note-body .md-callout-bug .md-callout-title {{ color: #B91C1C; }}
 .card-note-body .md-callout-example {{ border-left-color: #8B5CF6; background: rgba(139, 92, 246, 0.08); }}
 .card-note-body .md-callout-example .md-callout-title {{ color: #6D28D9; }}
-.card-note-body .md-table-wrap {{ overflow-x: auto; margin: 0 0 6px; }}
-.card-note-body table.md-table {{ width: 100%; border-collapse: collapse; font-size: 9.5px; }}
+.card-note-body .md-table-wrap {{ overflow-x: hidden; margin: 0 0 6px; break-inside: avoid; }}
+.card-note-body table.md-table {{ width: 100%; border-collapse: collapse; font-size: 8.8px; }}
 .card-note-body table.md-table th, .card-note-body table.md-table td {{
   border: 1px solid #D4D4D8; padding: 3px 6px; text-align: left;
 }}
