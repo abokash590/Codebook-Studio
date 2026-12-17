@@ -29,6 +29,7 @@ _sync_state = {
     "last_sync_status": "idle",
     "last_error": None,
     "pending_sync": False,
+    "restore_failed": False,
 }
 
 _debounce_timer = None
@@ -90,6 +91,7 @@ def restore_db_from_gist() -> bool:
             logger.info("[GistSync] No existing backup Gist found. Will create one after init.")
             with _state_lock:
                 _sync_state["last_sync_status"] = "ready_to_create"
+                _sync_state["restore_failed"] = False
             return False
 
         # Fetch the Gist
@@ -122,6 +124,7 @@ def restore_db_from_gist() -> bool:
             _sync_state["last_sync_time"] = int(time.time())
             _sync_state["last_sync_status"] = "restored"
             _sync_state["last_error"] = None
+            _sync_state["restore_failed"] = False
 
         logger.info(f"[GistSync] Successfully restored database ({len(db_bytes)} bytes) from Gist {gist_id}!")
         return True
@@ -131,10 +134,11 @@ def restore_db_from_gist() -> bool:
         with _state_lock:
             _sync_state["last_sync_status"] = "error"
             _sync_state["last_error"] = str(e)
+            _sync_state["restore_failed"] = True
         return False
 
 
-def backup_db_to_gist_now() -> bool:
+def backup_db_to_gist_now(force: bool = False) -> bool:
     """
     Immediately syncs the current codebook.db to GitHub Gist.
     Creates a secret Gist if GITHUB_SYNC_GIST_ID is not configured yet.
@@ -149,7 +153,13 @@ def backup_db_to_gist_now() -> bool:
         return False
 
     with _state_lock:
+        if not force and _sync_state.get("restore_failed"):
+            logger.warning("[GistSync] Skipping auto-backup because startup restore failed; refusing to overwrite existing Gist.")
+            _sync_state["pending_sync"] = False
+            return False
         _sync_state["last_sync_status"] = "syncing"
+        if force:
+            _sync_state["restore_failed"] = False
 
     try:
         with open(DB_PATH, "rb") as f:

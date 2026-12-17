@@ -108,10 +108,11 @@ except Exception as _e:
 
 init_db()
 
-# If not restored from existing Gist, ensure initial database state is backed up to Gist on boot
+# If not restored from existing Gist and no backup Gist exists yet, create initial Gist on boot
 if not _restored and os.environ.get("GITHUB_SYNC_TOKEN"):
     try:
-        schedule_gist_sync(delay_seconds=3.0)
+        if get_sync_status().get("last_sync_status") == "ready_to_create":
+            schedule_gist_sync(delay_seconds=3.0)
     except Exception:
         pass
 
@@ -732,6 +733,9 @@ def api_state():
     db_settings = {r["key"]: r["value"] for r in conn.execute("SELECT key, value FROM settings WHERE user_id=?", (uid,))}
     settings = dict(DEFAULT_SETTINGS)
     settings.update(db_settings)
+    for bkey in ("show_team_footer", "show_boilerplate", "snippets_after_template"):
+        if bkey in settings and str(settings[bkey]).strip().lower() in ("0", "false", "no", "off", ""):
+            settings[bkey] = "0"
     if not settings.get("boilerplate_code"):
         settings["boilerplate_code"] = DEFAULT_BOILERPLATE_CODE
     conn.close()
@@ -1118,9 +1122,14 @@ def api_settings_update():
                 "show_team_footer", "institution_name", "boilerplate_code", "show_boilerplate",
                 "cover_style", "card_style", "template_accent_color", "template_title", "snippets_after_template"):
         if key in d:
+            val = d[key]
+            if key in ("show_team_footer", "show_boilerplate", "snippets_after_template"):
+                val_str = "0" if str(val).strip().lower() in ("0", "false", "no", "off", "") or val is False or val == 0 else "1"
+            else:
+                val_str = str(val)
             conn.execute(
                 "INSERT OR REPLACE INTO settings (user_id, key, value) VALUES (?, ?, ?)",
-                (uid, key, str(d[key])),
+                (uid, key, val_str),
             )
 
     # Track university usage or register user-suggested custom institution
@@ -2298,7 +2307,7 @@ def api_admin_gist_sync_status():
 @app.route("/api/admin/gist-sync/backup", methods=["POST"])
 @admin_required
 def api_admin_gist_sync_backup():
-    success = backup_db_to_gist_now()
+    success = backup_db_to_gist_now(force=True)
     return jsonify({"ok": success, "sync": get_sync_status()})
 
 
@@ -2323,7 +2332,7 @@ def api_admin_restore_db():
     db_file.parent.mkdir(parents=True, exist_ok=True)
     f.save(str(db_file))
     init_db()
-    schedule_gist_sync(delay_seconds=1.0)
+    backup_db_to_gist_now(force=True)
     return jsonify({"ok": True, "message": "Database restored successfully."})
 
 

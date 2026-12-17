@@ -736,17 +736,22 @@ function renderSidebar() {
     $("card-style").value = state.settings.card_style || "craft";
     syncActiveCardThumb($("card-style").value);
   }
+  const isSettingOn = (val) => {
+    if (val === false || val === 0 || val === null || val === undefined) return false;
+    const s = String(val).trim().toLowerCase();
+    return s !== "0" && s !== "false" && s !== "no" && s !== "off" && s !== "";
+  };
   const footerSetting = state.settings.show_team_footer;
-  $("show-team-footer").checked = !(footerSetting === false || footerSetting === 0 || footerSetting === "0");
+  $("show-team-footer").checked = isSettingOn(footerSetting);
 
   const boilerplateSetting = state.settings.show_boilerplate;
-  const isBoilerplateOn = !(boilerplateSetting === false || boilerplateSetting === 0 || boilerplateSetting === "0");
+  const isBoilerplateOn = isSettingOn(boilerplateSetting);
   if ($("show-boilerplate")) $("show-boilerplate").checked = isBoilerplateOn;
   if ($("modal-show-boilerplate")) $("modal-show-boilerplate").checked = isBoilerplateOn;
   if ($("boilerplate-code")) $("boilerplate-code").value = state.settings.boilerplate_code || "";
 
   const flowSetting = state.settings.snippets_after_template;
-  const isFlowOn = !(flowSetting === false || flowSetting === 0 || flowSetting === "0");
+  const isFlowOn = isSettingOn(flowSetting);
   syncSnippetsAfterTemplateCheckboxes(isFlowOn);
 
   const tmplBadge = $("template-status-badge");
@@ -2163,7 +2168,8 @@ function renderPreview() {
   }
 
   // Page 2 (if enabled): the pinned boilerplate/starter template, right after the cover.
-  const showBoilerplate = !(state.settings.show_boilerplate === false || state.settings.show_boilerplate === 0 || state.settings.show_boilerplate === "0");
+  const bpVal = state.settings.show_boilerplate;
+  const showBoilerplate = !(bpVal === false || bpVal === 0 || ["0", "false", "no", "off", ""].includes(String(bpVal ?? "1").trim().toLowerCase()));
   const boilerplateCode = (state.settings.boilerplate_code || "").trim();
   if (showBoilerplate && boilerplateCode) {
     const chunks = buildTextPageChunks(boilerplateCode, metrics);
@@ -3524,7 +3530,7 @@ function openTemplateModal() {
     updatePaletteActiveState("template-accent-color", color);
   }
   const showSetting = state.settings.show_boilerplate;
-  const isBoilerplateOn = !(showSetting === false || showSetting === 0 || showSetting === "0");
+  const isBoilerplateOn = !(showSetting === false || showSetting === 0 || ["0", "false", "no", "off", ""].includes(String(showSetting ?? "1").trim().toLowerCase()));
   if ($("modal-show-boilerplate")) $("modal-show-boilerplate").checked = isBoilerplateOn;
   modal.classList.add("open");
   requestAnimationFrame(() => {
@@ -3582,8 +3588,8 @@ async function saveSettings() {
   state.settings.template_accent_color = $("template-accent-color") ? $("template-accent-color").value : (state.settings.template_accent_color || "#5B4A8A");
   state.settings.cover_style = $("cover-style").value;
   state.settings.card_style = $("card-style") ? $("card-style").value : (state.settings.card_style || "craft");
-  state.settings.show_team_footer = $("show-team-footer").checked;
-  state.settings.show_boilerplate = $("show-boilerplate") ? $("show-boilerplate").checked : (state.settings.show_boilerplate !== false);
+  state.settings.show_team_footer = $("show-team-footer").checked ? "1" : "0";
+  state.settings.show_boilerplate = $("show-boilerplate") ? ($("show-boilerplate").checked ? "1" : "0") : (["0", "false", "no", "off"].includes(String(state.settings.show_boilerplate ?? "1").trim().toLowerCase()) ? "0" : "1");
   state.settings.boilerplate_code = $("boilerplate-code") ? $("boilerplate-code").value : (state.settings.boilerplate_code || "");
   const flowCheck = $("snippets-after-template") || $("modal-snippets-after-template") || $("canvas-snippets-after-template");
   if (flowCheck) {
@@ -4897,7 +4903,8 @@ function buildCommandPaletteIndex() {
   }
 
   // 2. Setup Template
-  if (state?.settings?.show_boilerplate) {
+  const bpCmdVal = state?.settings?.show_boilerplate;
+  if (bpCmdVal && !["0", "false", "no", "off"].includes(String(bpCmdVal).trim().toLowerCase())) {
     items.push({
       id: "template-page",
       type: "template",

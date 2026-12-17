@@ -1358,9 +1358,9 @@ def build_codebook_pdf(exclude_unverified: bool = False, layout: dict | None = N
     card_style = settings.get("card_style") or "craft"
     template_accent_color = settings.get("template_accent_color", accent_color)
     _show_header_val = settings.get("show_team_footer", "1")
-    show_header = _show_header_val not in (0, "0", False, None, "")
+    show_header = str(_show_header_val).strip().lower() not in ("0", "false", "none", "") if _show_header_val is not None else False
     _show_boilerplate_val = settings.get("show_boilerplate", "1")
-    show_boilerplate = _show_boilerplate_val not in (0, "0", False, None, "") and bool(boilerplate_code.strip())
+    show_boilerplate = (str(_show_boilerplate_val).strip().lower() not in ("0", "false", "none", "") if _show_boilerplate_val is not None else False) and bool(boilerplate_code.strip())
 
     card_width_mm = _card_inner_width_mm(page_size)
     boilerplate_width_mm = _boilerplate_inner_width_mm(page_size)

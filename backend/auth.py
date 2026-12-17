@@ -122,54 +122,67 @@ def get_user_by_id(conn, user_id: str) -> dict | None:
 
 
 def init_user_starter_pack(conn, user_id: str, default_topics=None, default_snippets=None):
-    """Seed the user's account with starter topics, code snippets, notes & contest template if they have none."""
+    """Seed the user's account with starter topics, code snippets, notes & contest template once."""
     from backend.db import DEFAULT_TOPICS, DEFAULT_SNIPPETS, DEFAULT_SETTINGS
 
-    count = conn.execute("SELECT COUNT(*) c FROM topics WHERE user_id = ? AND deleted_at IS NULL", (user_id,)).fetchone()["c"]
-    if count == 0:
-        topics = default_topics or DEFAULT_TOPICS
-        snippets = default_snippets or DEFAULT_SNIPPETS
+    seeded_row = conn.execute(
+        "SELECT value FROM settings WHERE user_id = ? AND key = 'starter_pack_seeded'",
+        (user_id,),
+    ).fetchone()
+    already_seeded = bool(seeded_row and str(seeded_row["value"]).strip() == "1")
 
-        for t_id, name, color, sort_order in topics:
-            user_topic_id = f"{user_id}_{t_id}"
-            conn.execute(
-                "INSERT INTO topics (id, user_id, name, color, sort_order) VALUES (?, ?, ?, ?, ?)",
-                (user_topic_id, user_id, name, color, sort_order),
-            )
-
-        for s in snippets:
-            user_topic_id = f"{user_id}_{s['topic_id']}"
-            conn.execute(
-                """INSERT INTO snippets
-                   (user_id, title, subtitle, complexity, topic_id, sort_order, verified, tested_on, code, notes, formulas, language, kind)
-                   VALUES (?, ?, ?, ?, ?, ?, 1, '', ?, ?, ?, ?, ?)""",
-                (user_id, s["title"], s.get("subtitle", ""), s.get("complexity", ""), user_topic_id,
-                 s.get("sort_order", 100), s.get("code", ""), s.get("notes", ""), s.get("formulas", "[]"),
-                 s.get("language", "cpp"), s.get("kind", "code")),
-            )
-
-    else:
-        # User already has topics, but seed sample notes if they have no notes yet
-        notes_c = conn.execute("SELECT COUNT(*) c FROM snippets WHERE user_id = ? AND kind = 'note' AND deleted_at IS NULL", (user_id,)).fetchone()["c"]
-        if notes_c == 0:
+    if not already_seeded:
+        # Include trashed items in counts so user deletions are never undone on reload.
+        count = conn.execute("SELECT COUNT(*) c FROM topics WHERE user_id = ?", (user_id,)).fetchone()["c"]
+        if count == 0:
+            topics = default_topics or DEFAULT_TOPICS
             snippets = default_snippets or DEFAULT_SNIPPETS
+
+            for t_id, name, color, sort_order in topics:
+                user_topic_id = f"{user_id}_{t_id}"
+                conn.execute(
+                    "INSERT INTO topics (id, user_id, name, color, sort_order) VALUES (?, ?, ?, ?, ?)",
+                    (user_topic_id, user_id, name, color, sort_order),
+                )
+
             for s in snippets:
-                if s.get("kind") == "note":
-                    top_row = conn.execute(
-                        "SELECT id FROM topics WHERE user_id = ? AND (id = ? OR id = ?) AND deleted_at IS NULL",
-                        (user_id, s["topic_id"], f"{user_id}_{s['topic_id']}")
-                    ).fetchone()
-                    first_top = conn.execute("SELECT id FROM topics WHERE user_id = ? AND deleted_at IS NULL LIMIT 1", (user_id,)).fetchone()
-                    target_tid = top_row["id"] if top_row else (first_top["id"] if first_top else None)
-                    if target_tid:
-                        conn.execute(
-                            """INSERT INTO snippets
-                               (user_id, title, subtitle, complexity, topic_id, sort_order, verified, tested_on, code, notes, formulas, language, kind)
-                               VALUES (?, ?, ?, ?, ?, ?, 1, '', ?, ?, ?, ?, ?)""",
-                            (user_id, s["title"], s.get("subtitle", ""), s.get("complexity", ""), target_tid,
-                             s.get("sort_order", 100), s.get("code", ""), s.get("notes", ""),
-                             s.get("formulas", "[]"), s.get("language", "cpp"), s.get("kind", "code")),
-                        )
+                user_topic_id = f"{user_id}_{s['topic_id']}"
+                conn.execute(
+                    """INSERT INTO snippets
+                       (user_id, title, subtitle, complexity, topic_id, sort_order, verified, tested_on, code, notes, formulas, language, kind)
+                       VALUES (?, ?, ?, ?, ?, ?, 1, '', ?, ?, ?, ?, ?)""",
+                    (user_id, s["title"], s.get("subtitle", ""), s.get("complexity", ""), user_topic_id,
+                     s.get("sort_order", 100), s.get("code", ""), s.get("notes", ""), s.get("formulas", "[]"),
+                     s.get("language", "cpp"), s.get("kind", "code")),
+                )
+
+        else:
+            # User already has topics, seed sample notes only if they have never had any notes
+            notes_c = conn.execute("SELECT COUNT(*) c FROM snippets WHERE user_id = ? AND kind = 'note'", (user_id,)).fetchone()["c"]
+            if notes_c == 0:
+                snippets = default_snippets or DEFAULT_SNIPPETS
+                for s in snippets:
+                    if s.get("kind") == "note":
+                        top_row = conn.execute(
+                            "SELECT id FROM topics WHERE user_id = ? AND (id = ? OR id = ?) AND deleted_at IS NULL",
+                            (user_id, s["topic_id"], f"{user_id}_{s['topic_id']}")
+                        ).fetchone()
+                        first_top = conn.execute("SELECT id FROM topics WHERE user_id = ? AND deleted_at IS NULL LIMIT 1", (user_id,)).fetchone()
+                        target_tid = top_row["id"] if top_row else (first_top["id"] if first_top else None)
+                        if target_tid:
+                            conn.execute(
+                                """INSERT INTO snippets
+                                   (user_id, title, subtitle, complexity, topic_id, sort_order, verified, tested_on, code, notes, formulas, language, kind)
+                                   VALUES (?, ?, ?, ?, ?, ?, 1, '', ?, ?, ?, ?, ?)""",
+                                (user_id, s["title"], s.get("subtitle", ""), s.get("complexity", ""), target_tid,
+                                 s.get("sort_order", 100), s.get("code", ""), s.get("notes", ""),
+                                 s.get("formulas", "[]"), s.get("language", "cpp"), s.get("kind", "code")),
+                            )
+
+        conn.execute(
+            "INSERT OR REPLACE INTO settings (user_id, key, value) VALUES (?, 'starter_pack_seeded', '1')",
+            (user_id,),
+        )
 
     # Initialize user settings (including boilerplate contest template) if missing
     for key, value in DEFAULT_SETTINGS.items():
