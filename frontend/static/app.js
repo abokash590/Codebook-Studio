@@ -1471,28 +1471,260 @@ function boilerplateInnerWidthPx(contentWidthPx) {
   return contentWidthPx - mmToPx(BOILERPLATE_PADDING_MM) * 2;
 }
 
-// JS twin of markdown_lite_html() in pdf_builder.py -- keep both in sync if
-// you touch the rules. Escapes first, so raw HTML in a note can never leak
-// into the preview.
+// JS twin of markdown_lite_html() in pdf_builder.py -- Obsidian-grade Markdown.
+// Escapes HTML before inline/block formatting so raw HTML can never leak.
+const MD_CALLOUT_ICONS = {
+  note: "&#9998;",
+  info: "&#8505;",
+  tip: "&#9733;",
+  hint: "&#9733;",
+  warning: "&#9888;",
+  caution: "&#9888;",
+  important: "&#10071;",
+  danger: "&#9889;",
+  bug: "&#128027;",
+  example: "&#9776;",
+  success: "&#10004;",
+  question: "&#10067;",
+  quote: "&#10077;",
+  abstract: "&#9783;",
+  todo: "&#9745;",
+};
+
 function markdownLite(text) {
-  const escaped = escapeHtml(text || "");
-  const inline = (s) =>
-    s
-      .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
-      .replace(/(?<!\*)\*(?!\*)(.+?)(?<!\*)\*(?!\*)/g, "<em>$1</em>")
-      .replace(/_(.+?)_/g, "<em>$1</em>");
-  return escaped
-    .trim()
-    .split(/\n\s*\n/)
-    .map((block) => {
-      const lines = block.split("\n").map((l) => l.trim()).filter(Boolean);
-      if (!lines.length) return "";
-      if (lines.every((l) => /^[-*]\s+/.test(l))) {
-        return `<ul>${lines.map((l) => `<li>${inline(l.slice(2).trim())}</li>`).join("")}</ul>`;
+  const raw = String(text || "").replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+  if (!raw.trim()) return "";
+
+  const placeholders = [];
+  const stash = (htmlFrag) => {
+    const idx = placeholders.length;
+    placeholders.push(htmlFrag);
+    return `\x00MDPH${idx}\x00`;
+  };
+
+  // 1. Fenced code blocks ```lang ... ```
+  let work = raw.replace(/```([a-zA-Z0-9_+-]*)\n([\s\S]*?)```/g, (_, langRaw, codeRaw) => {
+    const lang = (langRaw || "").trim().toLowerCase().replace(/[^a-zA-Z0-9_+-]/g, "");
+    const code = escapeHtml(codeRaw.replace(/\n+$/, ""));
+    const cls = lang ? ` class="language-${lang}"` : "";
+    return stash(`<pre class="md-code-block"><code${cls}>${code}</code></pre>`);
+  });
+
+  // 2. Inline code `...`
+  work = work.replace(/`([^`\n]+)`/g, (_, code) => {
+    return stash(`<code class="md-inline-code">${escapeHtml(code)}</code>`);
+  });
+
+  // 3. Block math $$...$$ and inline math $...$
+  work = work.replace(/\$\$([\s\S]+?)\$\$/g, (_, tex) => {
+    return stash(`<div class="md-math-block">$$${escapeHtml(tex.trim())}$$</div>`);
+  });
+  work = work.replace(/(?<!\$)\$(?!\s)([^$\n]+?)(?<!\s)\$(?!\$)/g, (_, tex) => {
+    return stash(`<span class="md-math-inline">$${escapeHtml(tex)}$</span>`);
+  });
+
+  // 4. Escape remaining HTML safely
+  work = escapeHtml(work);
+
+  const inline = (s) => {
+    s = s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, label, urlRaw) => {
+      const url = urlRaw.trim();
+      if (/^(https?:\/\/|#)/i.test(url)) {
+        return `<a class="md-link" href="${url}" target="_blank" rel="noopener noreferrer">${label}</a>`;
       }
-      return `<p>${lines.map(inline).join("<br>")}</p>`;
-    })
-    .join("");
+      return label;
+    });
+    s = s.replace(/\*\*\*(.+?)\*\*\*/g, "<strong><em>$1</em></strong>");
+    s = s.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+    s = s.replace(/__(.+?)__/g, "<strong>$1</strong>");
+    s = s.replace(/(?<!\*)\*(?!\*)(.+?)(?<!\*)\*(?!\*)/g, "<em>$1</em>");
+    s = s.replace(/(?<![A-Za-z0-9])_([^_\n]+?)_(?![A-Za-z0-9])/g, "<em>$1</em>");
+    s = s.replace(/~~(.+?)~~/g, "<del>$1</del>");
+    s = s.replace(/==(.+?)==/g, '<mark class="md-mark">$1</mark>');
+    return s;
+  };
+
+  const listPat = /^(\s*)(?:([-*+])|(\d+)[.)])\s+(.*)$/;
+  const isTableSep = (s) => /^\|?[\s:\-]+\|[\s:\-|]*$/.test(s);
+
+  const renderBlocks = (linesList) => {
+    const out = [];
+    let i = 0;
+    const n = linesList.length;
+
+    while (i < n) {
+      const ln = linesList[i];
+      const stripped = ln.trim();
+      if (!stripped) { i++; continue; }
+
+      if (/^\x00MDPH\d+\x00$/.test(stripped)) {
+        out.push(stripped);
+        i++;
+        continue;
+      }
+
+      if (/^(?:-{3,}|\*{3,}|_{3,})$/.test(stripped)) {
+        out.push('<hr class="md-hr">');
+        i++;
+        continue;
+      }
+
+      const hm = stripped.match(/^(#{1,4})\s+(.+)$/);
+      if (hm) {
+        const lvl = hm[1].length;
+        out.push(`<h${lvl}>${inline(hm[2].trim())}</h${lvl}>`);
+        i++;
+        continue;
+      }
+
+      if (stripped.startsWith("&gt;")) {
+        const bqLines = [];
+        while (i < n && linesList[i].trim().startsWith("&gt;")) {
+          bqLines.push(linesList[i].trim().replace(/^&gt;\s?/, ""));
+          i++;
+        }
+        const cm = bqLines.length ? bqLines[0].match(/^\[!([a-zA-Z]+)\](?:[+-])?(?:\s+(.*))?$/) : null;
+        if (cm) {
+          const ctype = cm[1].toLowerCase();
+          const ctitle = (cm[2] || ctype).trim();
+          const icon = MD_CALLOUT_ICONS[ctype] || "&#9998;";
+          const bodyHtml = bqLines.length > 1 ? renderBlocks(bqLines.slice(1)) : "";
+          out.push(
+            `<div class="md-callout md-callout-${ctype}">` +
+            `<div class="md-callout-title"><span class="md-callout-icon">${icon}</span><span>${inline(ctitle)}</span></div>` +
+            `<div class="md-callout-body">${bodyHtml}</div></div>`
+          );
+        } else {
+          out.push(`<blockquote class="md-blockquote">${renderBlocks(bqLines)}</blockquote>`);
+        }
+        continue;
+      }
+
+      if (stripped.includes("|") && i + 1 < n && isTableSep(linesList[i + 1].trim())) {
+        const splitRow = (rowStr) => {
+          let r = rowStr.trim();
+          if (r.startsWith("|")) r = r.slice(1);
+          if (r.endsWith("|")) r = r.slice(0, -1);
+          return r.split("|").map((c) => c.trim());
+        };
+        const headers = splitRow(stripped);
+        const alignCells = splitRow(linesList[i + 1]);
+        const aligns = alignCells.map((ac) => {
+          if (ac.startsWith(":") && ac.endsWith(":")) return "center";
+          if (ac.endsWith(":")) return "right";
+          return "left";
+        });
+        i += 2;
+        const rowsHtml = [];
+        while (i < n && linesList[i].trim() && linesList[i].includes("|")) {
+          const cells = splitRow(linesList[i]);
+          const tds = headers
+            .map((_, c) => `<td style="text-align:${aligns[c] || "left"}">${inline(cells[c] || "")}</td>`)
+            .join("");
+          rowsHtml.push(`<tr>${tds}</tr>`);
+          i++;
+        }
+        const ths = headers
+          .map((h, c) => `<th style="text-align:${aligns[c] || "left"}">${inline(h)}</th>`)
+          .join("");
+        out.push(`<div class="md-table-wrap"><table class="md-table"><thead><tr>${ths}</tr></thead><tbody>${rowsHtml.join("")}</tbody></table></div>`);
+        continue;
+      }
+
+      if (listPat.test(ln)) {
+        const listItems = [];
+        while (i < n) {
+          const mLi = linesList[i].match(listPat);
+          if (!mLi) break;
+          const indent = mLi[1].replace(/\t/g, "  ").length;
+          const isOl = Boolean(mLi[3]);
+          const bodyTxt = mLi[4].trim();
+          listItems.push([indent, isOl, bodyTxt]);
+          i++;
+        }
+        const buildList = (items, startIdx, minIndent) => {
+          let idx = startIdx;
+          const tag = items[idx][1] ? "ol" : "ul";
+          const parts = [`<${tag}>`];
+          while (idx < items.length) {
+            const [ind, isOl, body] = items[idx];
+            if (ind < minIndent) break;
+            if (ind > minIndent) {
+              const res = buildList(items, idx, ind);
+              if (parts[parts.length - 1].endsWith("</li>")) {
+                parts[parts.length - 1] = parts[parts.length - 1].slice(0, -5) + res.html + "</li>";
+              } else {
+                parts.push(res.html);
+              }
+              idx = res.nextIdx;
+              continue;
+            }
+            if (isOl !== (tag === "ol")) break;
+            const tm = body.match(/^\[([ xX])\]\s*(.*)$/);
+            if (tm) {
+              const checked = tm[1].toLowerCase() === "x";
+              const cls = checked ? "md-task-item is-checked" : "md-task-item";
+              parts.push(`<li class="${cls}"><input type="checkbox" disabled${checked ? " checked" : ""}><span>${inline(tm[2])}</span></li>`);
+            } else {
+              parts.push(`<li>${inline(body)}</li>`);
+            }
+            idx++;
+          }
+          parts.push(`</${tag}>`);
+          return { html: parts.join(""), nextIdx: idx };
+        };
+        let liIdx = 0;
+        const listParts = [];
+        while (liIdx < listItems.length) {
+          const res = buildList(listItems, liIdx, listItems[liIdx][0]);
+          listParts.push(res.html);
+          liIdx = res.nextIdx;
+        }
+        out.push(listParts.join(""));
+        continue;
+      }
+
+      const pLines = [];
+      while (i < n) {
+        const curLn = linesList[i];
+        const curS = curLn.trim();
+        if (
+          !curS ||
+          /^\x00MDPH\d+\x00$/.test(curS) ||
+          /^(?:-{3,}|\*{3,}|_{3,})$/.test(curS) ||
+          /^#{1,4}\s+/.test(curS) ||
+          curS.startsWith("&gt;") ||
+          listPat.test(curLn) ||
+          (curS.includes("|") && i + 1 < n && isTableSep(linesList[i + 1].trim()))
+        ) {
+          break;
+        }
+        pLines.push(inline(curS));
+        i++;
+      }
+      if (pLines.length) out.push(`<p>${pLines.join("<br>")}</p>`);
+    }
+    return out.join("");
+  };
+
+  let rendered = renderBlocks(work.split("\n"));
+  for (let idx = 0; idx < placeholders.length; idx++) {
+    rendered = rendered.split(`\x00MDPH${idx}\x00`).join(placeholders[idx]);
+  }
+  return rendered;
+}
+
+function renderMarkdownMath(containerEl) {
+  if (!containerEl || typeof renderMathInElement !== "function") return;
+  try {
+    renderMathInElement(containerEl, {
+      delimiters: [
+        { left: "$$", right: "$$", display: true },
+        { left: "$", right: "$", display: false },
+      ],
+      throwOnError: false,
+    });
+  } catch (e) {}
 }
 
 function formulasHtml(formulas, standalone) {
@@ -2314,6 +2546,7 @@ function renderPreview() {
   // Syntax-highlight the code just inserted (P1.2) -- same restrained
   // palette as the printed PDF, see the .token.* rules in style.css.
   if (typeof Prism !== "undefined") Prism.highlightAllUnder(root);
+  renderMarkdownMath(root);
   renderThumbnails();
   updatePageBudget();
   updatePreviewScale();
@@ -3136,7 +3369,123 @@ function autoResizeNoteTextarea() {
   const noteEl = $("canvas-editor-note");
   if (!noteEl) return;
   noteEl.style.height = "auto";
-  noteEl.style.height = Math.max(380, noteEl.scrollHeight) + "px";
+  noteEl.style.height = Math.max(460, noteEl.scrollHeight) + "px";
+}
+
+function renderNoteEditorPreview() {
+  const noteEl = $("canvas-editor-note");
+  const prevEl = $("canvas-editor-note-preview");
+  if (!noteEl || !prevEl) return;
+  const val = noteEl.value || "";
+  if (!val.trim()) {
+    prevEl.innerHTML = '<p style="color:#9CA3AF;font-style:italic;">Nothing to preview yet. Start typing Markdown on the left...</p>';
+    return;
+  }
+  prevEl.innerHTML = markdownLite(val);
+  if (typeof Prism !== "undefined") Prism.highlightAllUnder(prevEl);
+  renderMarkdownMath(prevEl);
+}
+
+let currentNoteEditorMode = "split";
+function setNoteEditorMode(mode) {
+  const ws = $("canvas-editor-note-workspace");
+  if (!ws) return;
+  currentNoteEditorMode = ["write", "split", "preview"].includes(mode) ? mode : "split";
+  ws.classList.remove("is-write", "is-split", "is-preview");
+  ws.classList.add(`is-${currentNoteEditorMode}`);
+  ws.querySelectorAll(".note-mode-btn").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.noteMode === currentNoteEditorMode);
+  });
+  if (currentNoteEditorMode !== "write") renderNoteEditorPreview();
+}
+
+function applyMarkdownAction(action) {
+  const ta = $("canvas-editor-note");
+  if (!ta) return;
+  const start = ta.selectionStart ?? ta.value.length;
+  const end = ta.selectionEnd ?? ta.value.length;
+  const sel = ta.value.slice(start, end);
+  let insert = "";
+  let cursorOffset = 0;
+
+  const wrap = (before, after, placeholder) => {
+    const inner = sel || placeholder;
+    insert = `${before}${inner}${after}`;
+    cursorOffset = sel ? insert.length : before.length + inner.length;
+  };
+
+  switch (action) {
+    case "h1": insert = `# ${sel || "Heading 1"}`; cursorOffset = insert.length; break;
+    case "h2": insert = `## ${sel || "Heading 2"}`; cursorOffset = insert.length; break;
+    case "bold": wrap("**", "**", "bold text"); break;
+    case "italic": wrap("*", "*", "italic text"); break;
+    case "strike": wrap("~~", "~~", "strikethrough"); break;
+    case "highlight": wrap("==", "==", "highlighted"); break;
+    case "code": wrap("`", "`", "O(N log N)"); break;
+    case "codeblock": insert = "\n```cpp\n" + (sel || "// code here") + "\n```\n"; cursorOffset = insert.length; break;
+    case "checklist": insert = `- [ ] ${sel || "Task item"}`; cursorOffset = insert.length; break;
+    case "table":
+      insert = "\n| Case | Time | Space |\n| :--- | :---: | :---: |\n| Avg | O(N log N) | O(N) |\n";
+      cursorOffset = insert.length;
+      break;
+    case "callout":
+      insert = "\n> [!tip] Key Observation\n> " + (sel || "Write your contest insight here...") + "\n";
+      cursorOffset = insert.length;
+      break;
+    case "math":
+      insert = "\n$$\n" + (sel || "\\sum_{i=1}^{n} i = \\frac{n(n+1)}{2}") + "\n$$\n";
+      cursorOffset = insert.length;
+      break;
+    default: return;
+  }
+
+  ta.value = ta.value.slice(0, start) + insert + ta.value.slice(end);
+  ta.focus();
+  const pos = start + cursorOffset;
+  ta.setSelectionRange(pos, pos);
+  autoResizeNoteTextarea();
+  renderNoteEditorPreview();
+  setEditorSaveStatus("unsaved");
+  scheduleCanvasEditorAutoSave();
+}
+
+let _noteStudioWired = false;
+function initNoteMarkdownStudio() {
+  if (_noteStudioWired) return;
+  _noteStudioWired = true;
+  const ws = $("canvas-editor-note-workspace");
+  const ta = $("canvas-editor-note");
+  if (!ws || !ta) return;
+
+  ws.querySelectorAll(".note-fmt-btn").forEach((btn) => {
+    btn.addEventListener("click", () => applyMarkdownAction(btn.dataset.mdAction));
+  });
+  ws.querySelectorAll(".note-mode-btn").forEach((btn) => {
+    btn.addEventListener("click", () => setNoteEditorMode(btn.dataset.noteMode));
+  });
+
+  ta.addEventListener("keydown", (e) => {
+    if (e.key === "Tab") {
+      e.preventDefault();
+      const s = ta.selectionStart;
+      const end = ta.selectionEnd;
+      ta.value = ta.value.slice(0, s) + "  " + ta.value.slice(end);
+      ta.setSelectionRange(s + 2, s + 2);
+      renderNoteEditorPreview();
+      return;
+    }
+    if (e.ctrlKey || e.metaKey) {
+      const k = e.key.toLowerCase();
+      if (k === "b") { e.preventDefault(); applyMarkdownAction("bold"); }
+      else if (k === "i") { e.preventDefault(); applyMarkdownAction("italic"); }
+      else if (k === "e") {
+        e.preventDefault();
+        const order = ["write", "split", "preview"];
+        const next = order[(order.indexOf(currentNoteEditorMode) + 1) % order.length];
+        setNoteEditorMode(next);
+      }
+    }
+  });
 }
 
 function openSnippetEditor(snippet, defaultTopicId, defaultKind = "code") {
@@ -3193,6 +3542,7 @@ function openSnippetEditor(snippet, defaultTopicId, defaultKind = "code") {
     if ($("canvas-editor-note")) {
       $("canvas-editor-note").value = snippet ? (snippet.notes || "") : "";
       autoResizeNoteTextarea();
+      renderNoteEditorPreview();
     }
   }
 
@@ -5495,11 +5845,15 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     });
   }
+  initNoteMarkdownStudio();
   ["canvas-editor-title", "canvas-editor-complexity", "canvas-editor-note"].forEach((id) => {
     const el = $(id);
     if (el) {
       el.addEventListener("input", () => {
-        if (id === "canvas-editor-note") autoResizeNoteTextarea();
+        if (id === "canvas-editor-note") {
+          autoResizeNoteTextarea();
+          renderNoteEditorPreview();
+        }
         if (isProgrammaticSetting) return;
         setEditorSaveStatus("unsaved");
         scheduleCanvasEditorAutoSave();

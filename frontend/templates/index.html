@@ -26,7 +26,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Fira+Code:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Kalam:wght@400;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=246">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=248">
   <!-- CodeMirror: syntax-highlighted code editor with pro addons -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
@@ -48,6 +48,10 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-kotlin.min.js"></script>
   <!-- SortableJS: drag-and-drop reordering of topics/templates (P1.3) -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.2/Sortable.min.js"></script>
+  <!-- KaTeX: Obsidian-grade inline ($...$) & block ($$...$$) math rendering -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
 </head>
 <body>
 
@@ -657,12 +661,33 @@
           </div>
         </div>
 
-        <!-- Note Workspace (Craft Editorial Paper Sheet) -->
-        <div class="editor-note-workspace" id="canvas-editor-note-workspace" style="display:none;">
+        <!-- Note Workspace (Obsidian-Grade Split Markdown Editor & Live Preview) -->
+        <div class="editor-note-workspace is-split" id="canvas-editor-note-workspace" style="display:none;">
           <div class="editor-note-toolbar">
-            <span class="editor-note-hint">Markdown enabled: **bold**, *italic*, - bullet lists, LaTeX equations</span>
+            <div class="note-fmt-group" role="toolbar" aria-label="Markdown formatting">
+              <button type="button" class="note-fmt-btn" data-md-action="h1" title="Heading 1">H1</button>
+              <button type="button" class="note-fmt-btn" data-md-action="h2" title="Heading 2">H2</button>
+              <button type="button" class="note-fmt-btn" data-md-action="bold" title="Bold (Ctrl+B)"><b>B</b></button>
+              <button type="button" class="note-fmt-btn" data-md-action="italic" title="Italic (Ctrl+I)"><i>I</i></button>
+              <button type="button" class="note-fmt-btn" data-md-action="strike" title="Strikethrough"><s>S</s></button>
+              <button type="button" class="note-fmt-btn" data-md-action="highlight" title="Highlight (==text==)">==</button>
+              <button type="button" class="note-fmt-btn" data-md-action="code" title="Inline Code">`&lt;/&gt;`</button>
+              <button type="button" class="note-fmt-btn" data-md-action="codeblock" title="Code Block">```</button>
+              <button type="button" class="note-fmt-btn" data-md-action="checklist" title="Checklist (- [ ])">[x]</button>
+              <button type="button" class="note-fmt-btn" data-md-action="table" title="Insert Table">Table</button>
+              <button type="button" class="note-fmt-btn" data-md-action="callout" title="Obsidian Callout (> [!tip])">[!tip]</button>
+              <button type="button" class="note-fmt-btn" data-md-action="math" title="Math Block ($$...$$)">∑</button>
+            </div>
+            <div class="note-mode-group" role="tablist" aria-label="Note view mode">
+              <button type="button" class="note-mode-btn" data-note-mode="write" title="Write only">Write</button>
+              <button type="button" class="note-mode-btn active" data-note-mode="split" title="Side-by-side Write & Preview">Split</button>
+              <button type="button" class="note-mode-btn" data-note-mode="preview" title="Reading Preview (Ctrl+E)">Preview</button>
+            </div>
           </div>
-          <textarea class="editor-note-textarea" id="canvas-editor-note" placeholder="Write algorithm explanation, key observations, or markdown formulas here..."></textarea>
+          <div class="editor-note-panes">
+            <textarea class="editor-note-textarea" id="canvas-editor-note" placeholder="Write Obsidian Markdown: # headings, **bold**, ==highlight==, `code`, tables, - [ ] checklists, > [!tip] callouts, $math$..."></textarea>
+            <div class="editor-note-preview card-note-body" id="canvas-editor-note-preview" aria-live="polite"></div>
+          </div>
         </div>
       </div>
     </div>
@@ -1214,6 +1239,6 @@
   </button>
 </nav>
 
-<script src="{{ url_for('static', filename='app.js') }}?v=247"></script>
+<script src="{{ url_for('static', filename='app.js') }}?v=248"></script>
 </body>
 </html>

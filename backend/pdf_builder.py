@@ -863,12 +863,69 @@ body {{ font-family: 'Inter', sans-serif; color: #2C2C2A; margin: 0; }}
 .card-formulas {{ display: flex; flex-direction: column; gap: 3px; margin: 0 0 6px; }}
 .card-formula-img {{ max-width: 100%; height: auto; display: block; }}
 
-/* ---- note cards ---- */
-.card-note-body {{ font-size: 11px; line-height: 1.6; color: #2C2C2A; }}
-.card-note-body p {{ margin: 0 0 8px; }}
-.card-note-body p:last-child {{ margin-bottom: 0; }}
-.card-note-body ul {{ margin: 0 0 8px; padding-left: 16px; }}
-.card-note-body li {{ margin-bottom: 3px; }}
+/* ---- note cards (Obsidian-grade Markdown) ---- */
+.card-note-body {{ font-size: 10.5px; line-height: 1.55; color: #2C2C2A; word-break: break-word; }}
+.card-note-body > *:first-child {{ margin-top: 0 !important; }}
+.card-note-body > *:last-child {{ margin-bottom: 0 !important; }}
+.card-note-body p {{ margin: 0 0 6px; }}
+.card-note-body h1, .card-note-body h2, .card-note-body h3, .card-note-body h4 {{
+  font-weight: 700; color: #111827; line-height: 1.28; margin: 8px 0 4px;
+}}
+.card-note-body h1 {{ font-size: 13.5px; border-bottom: 1px solid #E5E7EB; padding-bottom: 2px; }}
+.card-note-body h2 {{ font-size: 12px; }}
+.card-note-body h3 {{ font-size: 11px; color: #374151; }}
+.card-note-body h4 {{ font-size: 10.5px; color: #4B5563; }}
+.card-note-body ul, .card-note-body ol {{ margin: 0 0 6px; padding-left: 16px; }}
+.card-note-body ul ul, .card-note-body ol ol, .card-note-body ul ol, .card-note-body ol ul {{ margin: 2px 0 2px; }}
+.card-note-body li {{ margin-bottom: 2px; }}
+.card-note-body li.md-task-item {{ list-style: none; margin-left: -14px; display: flex; align-items: flex-start; gap: 5px; }}
+.card-note-body li.md-task-item input[type="checkbox"] {{ margin: 2px 0 0; accent-color: {accent_color}; width: 11px; height: 11px; flex-shrink: 0; }}
+.card-note-body li.md-task-item.is-checked > span {{ text-decoration: line-through; color: #6B7280; }}
+.card-note-body code.md-inline-code {{
+  font-family: '{resolved_family}', monospace; font-size: 9.5px;
+  background: rgba(0, 0, 0, 0.055); color: #B91C1C;
+  padding: 1px 4px; border-radius: 3px;
+}}
+.card-note-body pre.md-code-block {{
+  background: #F4F4F5; border: 1px solid #E4E4E7; border-radius: 5px;
+  padding: 6px 8px; margin: 0 0 6px; overflow-x: auto;
+  font-family: '{resolved_family}', monospace; font-size: 9px; line-height: 1.4; color: #18181B;
+  white-space: pre-wrap; word-break: break-word;
+}}
+.card-note-body pre.md-code-block code {{ font-family: inherit; font-size: inherit; background: none; padding: 0; color: inherit; }}
+.card-note-body mark.md-mark {{ background: #FEF08A; color: #18181B; padding: 0 3px; border-radius: 2px; }}
+.card-note-body del {{ color: #6B7280; }}
+.card-note-body a.md-link {{ color: {accent_color}; text-decoration: underline; }}
+.card-note-body hr.md-hr {{ border: none; border-top: 1px solid #D4D4D8; margin: 7px 0; }}
+.card-note-body blockquote.md-blockquote {{
+  border-left: 2.5px solid #9CA3AF; margin: 0 0 6px; padding: 2px 8px;
+  color: #4B5563; background: rgba(0, 0, 0, 0.02); border-radius: 0 4px 4px 0;
+}}
+.card-note-body .md-callout {{
+  border-left: 3px solid #3B82F6; background: rgba(59, 130, 246, 0.07);
+  border-radius: 0 5px 5px 0; padding: 5px 8px; margin: 0 0 6px;
+}}
+.card-note-body .md-callout-title {{
+  display: flex; align-items: center; gap: 5px; font-weight: 700; font-size: 10px;
+  color: #1D4ED8; margin-bottom: 3px; text-transform: capitalize;
+}}
+.card-note-body .md-callout-body {{ font-size: 10px; line-height: 1.45; }}
+.card-note-body .md-callout-tip, .card-note-body .md-callout-hint {{ border-left-color: #10B981; background: rgba(16, 185, 129, 0.08); }}
+.card-note-body .md-callout-tip .md-callout-title, .card-note-body .md-callout-hint .md-callout-title {{ color: #047857; }}
+.card-note-body .md-callout-warning, .card-note-body .md-callout-caution {{ border-left-color: #F59E0B; background: rgba(245, 158, 11, 0.09); }}
+.card-note-body .md-callout-warning .md-callout-title, .card-note-body .md-callout-caution .md-callout-title {{ color: #B45309; }}
+.card-note-body .md-callout-danger, .card-note-body .md-callout-important, .card-note-body .md-callout-bug {{ border-left-color: #EF4444; background: rgba(239, 68, 68, 0.08); }}
+.card-note-body .md-callout-danger .md-callout-title, .card-note-body .md-callout-important .md-callout-title, .card-note-body .md-callout-bug .md-callout-title {{ color: #B91C1C; }}
+.card-note-body .md-callout-example {{ border-left-color: #8B5CF6; background: rgba(139, 92, 246, 0.08); }}
+.card-note-body .md-callout-example .md-callout-title {{ color: #6D28D9; }}
+.card-note-body .md-table-wrap {{ overflow-x: auto; margin: 0 0 6px; }}
+.card-note-body table.md-table {{ width: 100%; border-collapse: collapse; font-size: 9.5px; }}
+.card-note-body table.md-table th, .card-note-body table.md-table td {{
+  border: 1px solid #D4D4D8; padding: 3px 6px; text-align: left;
+}}
+.card-note-body table.md-table th {{ background: #F4F4F5; font-weight: 700; color: #18181B; }}
+.card-note-body .md-math-block {{ margin: 4px 0 6px; text-align: center; overflow-x: auto; }}
+.card-note-body .md-math-inline {{ display: inline; }}
 
 /* ---- standalone formula cards -- generous whitespace, centered, larger
    than the small inline formulas attached to a code card ---- */
@@ -1100,34 +1157,257 @@ def get_lang_ext(lang: str) -> str:
     return ext_map.get(l, re.sub(r"[^a-z0-9]", "", l) or "cpp")
 
 
-# ---- Minimal markdown for note cards (P1-extension) -- deliberately tiny:
-# bold, italic, bullet lists, paragraphs. Escapes first so raw HTML in a
-# note can never leak into the page; hand-rolled instead of pulling in a
-# markdown library so the app stays "just pip install -r requirements.txt,
-# no other installs" the same way formula_render.py already promises. The
-# JS twin of this lives in static/app.js as markdownLite() -- keep both in
-# sync if you touch the rules here. ----
+# ---- Obsidian-grade Markdown for note cards ----
+# Escapes HTML first so raw HTML can never leak into the page;
+# JS twin lives in static/app.js as markdownLite() -- keep both in sync.
+_CALLOUT_ICONS = {
+    "note": "&#9998;",
+    "info": "&#8505;",
+    "tip": "&#9733;",
+    "hint": "&#9733;",
+    "warning": "&#9888;",
+    "caution": "&#9888;",
+    "important": "&#10071;",
+    "danger": "&#9889;",
+    "bug": "&#128027;",
+    "example": "&#9776;",
+    "success": "&#10004;",
+    "question": "&#10067;",
+    "quote": "&#10077;",
+    "abstract": "&#9783;",
+    "todo": "&#9745;",
+}
+
+
 def markdown_lite_html(text: str) -> str:
-    text = escape_html(text or "")
-    blocks = re.split(r"\n\s*\n", text.strip())
-    html_blocks = []
-    for block in blocks:
-        lines = [ln.strip() for ln in block.split("\n") if ln.strip()]
-        if not lines:
-            continue
-        if all(re.match(r"^[-*]\s+", ln) for ln in lines):
-            items = "".join(f"<li>{_inline_md(ln[2:].strip())}</li>" for ln in lines)
-            html_blocks.append(f"<ul>{items}</ul>")
-        else:
-            html_blocks.append(f"<p>{'<br>'.join(_inline_md(ln) for ln in lines)}</p>")
-    return "".join(html_blocks)
+    raw = (text or "").replace("\r\n", "\n").replace("\r", "\n")
+    if not raw.strip():
+        return ""
 
+    placeholders: list[str] = []
 
-def _inline_md(s: str) -> str:
-    s = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", s)
-    s = re.sub(r"(?<!\*)\*(?!\*)(.+?)(?<!\*)\*(?!\*)", r"<em>\1</em>", s)
-    s = re.sub(r"_(.+?)_", r"<em>\1</em>", s)
-    return s
+    def _stash(html_fragment: str) -> str:
+        idx = len(placeholders)
+        placeholders.append(html_fragment)
+        return f"\x00MDPH{idx}\x00"
+
+    # 1. Extract fenced code blocks ```lang ... ```
+    def _repl_fenced(m):
+        lang = re.sub(r"[^a-zA-Z0-9_+-]", "", (m.group(1) or "").strip().lower())
+        code = escape_html(m.group(2).rstrip("\n"))
+        cls = f' class="language-{lang}"' if lang else ""
+        return _stash(f'<pre class="md-code-block"><code{cls}>{code}</code></pre>')
+
+    work = re.sub(r"```([a-zA-Z0-9_+-]*)\n([\s\S]*?)```", _repl_fenced, raw)
+
+    # 2. Extract inline code `...`
+    def _repl_inline_code(m):
+        return _stash(f'<code class="md-inline-code">{escape_html(m.group(1))}</code>')
+
+    work = re.sub(r"`([^`\n]+)`", _repl_inline_code, work)
+
+    # 3. Extract block math $$...$$ and inline math $...$
+    def _repl_block_math(m):
+        return _stash(f'<div class="md-math-block">$${escape_html(m.group(1).strip())}$$</div>')
+
+    work = re.sub(r"\$\$([\s\S]+?)\$\$", _repl_block_math, work)
+
+    def _repl_inline_math(m):
+        return _stash(f'<span class="md-math-inline">${escape_html(m.group(1))}$</span>')
+
+    work = re.sub(r"(?<!\$)\$(?!\s)([^$\n]+?)(?<!\s)\$(?!\$)", _repl_inline_math, work)
+
+    # 4. Escape remaining HTML safely (placeholders contain only \x00MDPHn\x00)
+    work = escape_html(work)
+
+    def _inline(s: str) -> str:
+        def _repl_link(m):
+            label = m.group(1)
+            url = m.group(2).strip()
+            if url.lower().startswith(("http://", "https://", "#")):
+                return f'<a class="md-link" href="{url}" target="_blank" rel="noopener noreferrer">{label}</a>'
+            return label
+
+        s = re.sub(r"\[([^\]]+)\]\(([^)\s]+)\)", _repl_link, s)
+        s = re.sub(r"\*\*\*(.+?)\*\*\*", r"<strong><em>\1</em></strong>", s)
+        s = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", s)
+        s = re.sub(r"__(.+?)__", r"<strong>\1</strong>", s)
+        s = re.sub(r"(?<!\*)\*(?!\*)(.+?)(?<!\*)\*(?!\*)", r"<em>\1</em>", s)
+        s = re.sub(r"(?<![A-Za-z0-9])_([^_\n]+?)_(?![A-Za-z0-9])", r"<em>\1</em>", s)
+        s = re.sub(r"~~(.+?)~~", r"<del>\1</del>", s)
+        s = re.sub(r"==(.+?)==", r'<mark class="md-mark">\1</mark>', s)
+        return s
+
+    def _restore(html_str: str) -> str:
+        for idx, frag in enumerate(placeholders):
+            html_str = html_str.replace(f"\x00MDPH{idx}\x00", frag)
+        return html_str
+
+    def _render_blocks(lines_list: list[str]) -> str:
+        out: list[str] = []
+        i = 0
+        n = len(lines_list)
+
+        while i < n:
+            ln = lines_list[i]
+            stripped = ln.strip()
+
+            if not stripped:
+                i += 1
+                continue
+
+            # Standalone placeholder (fenced code block / block math)
+            if re.match(r"^\x00MDPH\d+\x00$", stripped):
+                out.append(stripped)
+                i += 1
+                continue
+
+            # Horizontal rule
+            if re.match(r"^(?:-{3,}|\*{3,}|_{3,})$", stripped):
+                out.append('<hr class="md-hr">')
+                i += 1
+                continue
+
+            # Headings (# to ####)
+            hm = re.match(r"^(#{1,4})\s+(.+)$", stripped)
+            if hm:
+                lvl = len(hm.group(1))
+                out.append(f"<h{lvl}>{_inline(hm.group(2).strip())}</h{lvl}>")
+                i += 1
+                continue
+
+            # Blockquote / Obsidian Callout (> ...)
+            if stripped.startswith("&gt;"):
+                bq_lines = []
+                while i < n and lines_list[i].strip().startswith("&gt;"):
+                    content = re.sub(r"^&gt;\s?", "", lines_list[i].strip(), count=1)
+                    bq_lines.append(content)
+                    i += 1
+                cm = re.match(r"^\[!([a-zA-Z]+)\](?:[+-])?(?:\s+(.*))?$", bq_lines[0]) if bq_lines else None
+                if cm:
+                    ctype = cm.group(1).lower()
+                    ctitle = (cm.group(2) or ctype).strip()
+                    icon = _CALLOUT_ICONS.get(ctype, "&#9998;")
+                    body_html = _render_blocks(bq_lines[1:]) if len(bq_lines) > 1 else ""
+                    out.append(
+                        f'<div class="md-callout md-callout-{ctype}">'
+                        f'<div class="md-callout-title"><span class="md-callout-icon">{icon}</span><span>{_inline(ctitle)}</span></div>'
+                        f'<div class="md-callout-body">{body_html}</div></div>'
+                    )
+                else:
+                    out.append(f'<blockquote class="md-blockquote">{_render_blocks(bq_lines)}</blockquote>')
+                continue
+
+            # Table (| a | b | followed by | --- | --- |)
+            if "|" in stripped and i + 1 < n and re.match(r"^\|?[\s:\-]+\|[\s:\-|]*$", lines_list[i + 1].strip()):
+                def _split_row(row_str: str) -> list[str]:
+                    r = row_str.strip()
+                    if r.startswith("|"):
+                        r = r[1:]
+                    if r.endswith("|"):
+                        r = r[:-1]
+                    return [c.strip() for c in r.split("|")]
+
+                headers = _split_row(stripped)
+                align_cells = _split_row(lines_list[i + 1])
+                aligns = []
+                for ac in align_cells:
+                    if ac.startswith(":") and ac.endswith(":"):
+                        aligns.append("center")
+                    elif ac.endswith(":"):
+                        aligns.append("right")
+                    else:
+                        aligns.append("left")
+                i += 2
+                rows_html = []
+                while i < n and lines_list[i].strip() and "|" in lines_list[i]:
+                    cells = _split_row(lines_list[i])
+                    tds = "".join(
+                        f'<td style="text-align:{aligns[c] if c < len(aligns) else "left"}">{_inline(cells[c] if c < len(cells) else "")}</td>'
+                        for c in range(len(headers))
+                    )
+                    rows_html.append(f"<tr>{tds}</tr>")
+                    i += 1
+                ths = "".join(
+                    f'<th style="text-align:{aligns[c] if c < len(aligns) else "left"}">{_inline(headers[c])}</th>'
+                    for c in range(len(headers))
+                )
+                out.append(f'<div class="md-table-wrap"><table class="md-table"><thead><tr>{ths}</tr></thead><tbody>{"".join(rows_html)}</tbody></table></div>')
+                continue
+
+            # Lists (-, *, +, 1., - [ ] / - [x]) with simple nesting
+            list_pat = re.compile(r"^(\s*)(?:([-*+])|(\d+)[.)])\s+(.*)$")
+            if list_pat.match(ln):
+                list_items = []
+                while i < n:
+                    m_li = list_pat.match(lines_list[i])
+                    if not m_li:
+                        break
+                    indent = len(m_li.group(1).replace("\t", "  "))
+                    is_ol = bool(m_li.group(3))
+                    body_txt = m_li.group(4).strip()
+                    list_items.append((indent, is_ol, body_txt))
+                    i += 1
+
+                def _build_list(items, idx=0, min_indent=0):
+                    tag = "ol" if items[idx][1] else "ul"
+                    html_parts = [f"<{tag}>"]
+                    while idx < len(items):
+                        ind, is_ol, body = items[idx]
+                        if ind < min_indent:
+                            break
+                        if ind > min_indent:
+                            sub_html, idx = _build_list(items, idx, ind)
+                            if html_parts[-1].endswith("</li>"):
+                                html_parts[-1] = html_parts[-1][:-5] + sub_html + "</li>"
+                            else:
+                                html_parts.append(sub_html)
+                            continue
+                        if is_ol != (tag == "ol"):
+                            break
+                        tm = re.match(r"^\[([ xX])\]\s*(.*)$", body)
+                        if tm:
+                            checked = tm.group(1).lower() == "x"
+                            chk_attr = " checked" if checked else ""
+                            cls = "md-task-item is-checked" if checked else "md-task-item"
+                            html_parts.append(f'<li class="{cls}"><input type="checkbox" disabled{chk_attr}><span>{_inline(tm.group(2))}</span></li>')
+                        else:
+                            html_parts.append(f"<li>{_inline(body)}</li>")
+                        idx += 1
+                    html_parts.append(f"</{tag}>")
+                    return "".join(html_parts), idx
+
+                list_html_parts = []
+                li_idx = 0
+                while li_idx < len(list_items):
+                    part_html, li_idx = _build_list(list_items, li_idx, list_items[li_idx][0])
+                    list_html_parts.append(part_html)
+                out.append("".join(list_html_parts))
+                continue
+
+            # Paragraph (collect consecutive plain lines)
+            p_lines = []
+            while i < n:
+                cur_ln = lines_list[i]
+                cur_s = cur_ln.strip()
+                if (
+                    not cur_s
+                    or re.match(r"^\x00MDPH\d+\x00$", cur_s)
+                    or re.match(r"^(?:-{3,}|\*{3,}|_{3,})$", cur_s)
+                    or re.match(r"^#{1,4}\s+", cur_s)
+                    or cur_s.startswith("&gt;")
+                    or list_pat.match(cur_ln)
+                    or ("|" in cur_s and i + 1 < n and re.match(r"^\|?[\s:\-]+\|[\s:\-|]*$", lines_list[i + 1].strip()))
+                ):
+                    break
+                p_lines.append(_inline(cur_s))
+                i += 1
+            if p_lines:
+                out.append(f"<p>{'<br>'.join(p_lines)}</p>")
+
+        return "".join(out)
+
+    return _restore(_render_blocks(work.split("\n")))
 
 
 def _formulas_html(s, standalone: bool = False) -> str:
@@ -1543,8 +1823,26 @@ def build_codebook_pdf(exclude_unverified: bool = False, layout: dict | None = N
 """
 
     html_str = f"""<!DOCTYPE html>
-<html><head><meta charset="utf-8"><style>{css}</style></head>
-<body>{cover_html}{boilerplate_html}{index_html}{''.join(sections_html)}</body></html>"""
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<style>{css}</style></head>
+<body>{cover_html}{boilerplate_html}{index_html}{''.join(sections_html)}
+<script>
+document.addEventListener("DOMContentLoaded", function() {{
+  if (typeof renderMathInElement === "function") {{
+    renderMathInElement(document.body, {{
+      delimiters: [
+        {{left: "$$", right: "$$", display: true}},
+        {{left: "$", right: "$", display: false}}
+      ],
+      throwOnError: false
+    }});
+  }}
+}});
+</script>
+</body></html>"""
 
     OUTPUT_DIR.mkdir(exist_ok=True)
     if HAS_WEASYPRINT and HTML:

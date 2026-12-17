@@ -2992,39 +2992,129 @@ html, body {
 }
 
 
-/* Note Workspace Editorial Sheet */
+/* Note Workspace Editorial Sheet (Obsidian-Grade Split Editor) */
 .editor-note-workspace {
-  border: 1px solid rgba(0, 0, 0, 0.08);
-  border-radius: 8px;
+  border: 1px solid rgba(0, 0, 0, 0.09);
+  border-radius: 10px;
   background: #FAFAFA;
-  padding: 16px 20px;
+  padding: 12px 16px 16px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
 }
 .editor-note-toolbar {
-  padding-bottom: 8px;
-  border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.07);
 }
-.editor-note-hint {
+.note-fmt-group {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.note-fmt-btn {
+  border: 1px solid rgba(0, 0, 0, 0.09);
+  background: #FFFFFF;
+  color: #27272A;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 4px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+.note-fmt-btn:hover {
+  background: #F4F4F5;
+  border-color: rgba(0, 0, 0, 0.2);
+}
+.note-mode-group {
+  display: inline-flex;
+  background: rgba(0, 0, 0, 0.05);
+  padding: 3px;
+  border-radius: 8px;
+  gap: 2px;
+}
+.note-mode-btn {
+  border: none;
+  background: transparent;
+  color: #52525B;
+  font-family: 'Inter', sans-serif;
   font-size: 11.5px;
-  color: #8C8A84;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+.note-mode-btn.active {
+  background: #FFFFFF;
+  color: #09090B;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+.editor-note-panes {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+  min-height: 460px;
+}
+.editor-note-workspace.is-split .editor-note-panes {
+  grid-template-columns: 1fr 1fr;
+}
+.editor-note-workspace.is-write .editor-note-preview {
+  display: none;
+}
+.editor-note-workspace.is-preview .editor-note-textarea {
+  display: none;
 }
 .editor-note-textarea {
   width: 100%;
   box-sizing: border-box;
   min-height: 460px;
-  font-family: 'Inter', var(--font-ui), sans-serif;
-  font-size: 14.5px;
-  line-height: 1.75;
+  font-family: 'JetBrains Mono', 'Inter', monospace;
+  font-size: 13px;
+  line-height: 1.65;
   color: #181817;
-  border: none;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  border-radius: 8px;
+  padding: 12px 14px;
   outline: none;
-  background: transparent;
+  background: #FFFFFF;
   resize: vertical;
+}
+.editor-note-textarea:focus {
+  border-color: var(--accent, #0071E3);
 }
 .editor-note-textarea::placeholder {
   color: #A8A69E;
+}
+.editor-note-preview {
+  background: #FFFFFF;
+  border: 1px solid rgba(0, 0, 0, 0.07);
+  border-radius: 8px;
+  padding: 14px 18px;
+  min-height: 460px;
+  overflow-y: auto;
+  font-size: 13.5px !important;
+  line-height: 1.65 !important;
+}
+.editor-note-preview h1 { font-size: 18px !important; }
+.editor-note-preview h2 { font-size: 15.5px !important; }
+.editor-note-preview h3 { font-size: 14px !important; }
+.editor-note-preview code.md-inline-code { font-size: 12px !important; }
+.editor-note-preview pre.md-code-block { font-size: 12px !important; padding: 10px 12px !important; }
+.editor-note-preview table.md-table { font-size: 12.5px !important; }
+.editor-note-preview .md-callout-title { font-size: 12.5px !important; }
+.editor-note-preview .md-callout-body { font-size: 12.5px !important; }
+@media (max-width: 900px) {
+  .editor-note-workspace.is-split .editor-note-panes {
+    grid-template-columns: 1fr;
+  }
 }
 
 /* ---------- Craft.do Frosted Glass Island Canvas Dock ---------- */
@@ -4581,12 +4671,69 @@ pre.card-code, pre.boilerplate-code {
 .empty-state-doodle svg { margin-bottom: 12px; opacity: 0.45; }
 .empty-page-note { color: var(--ui-muted); font-size: 13px; font-weight: 500; font-family: 'Inter', sans-serif; }
 
-/* ---- note cards (mirrors pdf_builder.py's .card-note-body rules) ---- */
-.card-note-body { font-size: 11px; line-height: 1.6; color: var(--text); }
-.card-note-body p { margin: 0 0 8px; }
-.card-note-body p:last-child { margin-bottom: 0; }
-.card-note-body ul { margin: 0 0 8px; padding-left: 16px; }
-.card-note-body li { margin-bottom: 3px; }
+/* ---- note cards (Obsidian-grade Markdown, mirrors pdf_builder.py) ---- */
+.card-note-body { font-size: 10.5px; line-height: 1.55; color: var(--text); word-break: break-word; }
+.card-note-body > *:first-child { margin-top: 0 !important; }
+.card-note-body > *:last-child { margin-bottom: 0 !important; }
+.card-note-body p { margin: 0 0 6px; }
+.card-note-body h1, .card-note-body h2, .card-note-body h3, .card-note-body h4 {
+  font-weight: 700; color: #111827; line-height: 1.28; margin: 8px 0 4px;
+}
+.card-note-body h1 { font-size: 13.5px; border-bottom: 1px solid #E5E7EB; padding-bottom: 2px; }
+.card-note-body h2 { font-size: 12px; }
+.card-note-body h3 { font-size: 11px; color: #374151; }
+.card-note-body h4 { font-size: 10.5px; color: #4B5563; }
+.card-note-body ul, .card-note-body ol { margin: 0 0 6px; padding-left: 16px; }
+.card-note-body ul ul, .card-note-body ol ol, .card-note-body ul ol, .card-note-body ol ul { margin: 2px 0 2px; }
+.card-note-body li { margin-bottom: 2px; }
+.card-note-body li.md-task-item { list-style: none; margin-left: -14px; display: flex; align-items: flex-start; gap: 5px; }
+.card-note-body li.md-task-item input[type="checkbox"] { margin: 2px 0 0; accent-color: var(--accent, #0071E3); width: 11px; height: 11px; flex-shrink: 0; }
+.card-note-body li.md-task-item.is-checked > span { text-decoration: line-through; color: #6B7280; }
+.card-note-body code.md-inline-code {
+  font-family: var(--code-font, 'JetBrains Mono', monospace); font-size: 9.5px;
+  background: rgba(0, 0, 0, 0.055); color: #B91C1C;
+  padding: 1px 4px; border-radius: 3px;
+}
+.card-note-body pre.md-code-block {
+  background: #F4F4F5; border: 1px solid #E4E4E7; border-radius: 5px;
+  padding: 6px 8px; margin: 0 0 6px; overflow-x: auto;
+  font-family: var(--code-font, 'JetBrains Mono', monospace); font-size: 9px; line-height: 1.4; color: #18181B;
+  white-space: pre-wrap; word-break: break-word;
+}
+.card-note-body pre.md-code-block code { font-family: inherit; font-size: inherit; background: none; padding: 0; color: inherit; }
+.card-note-body mark.md-mark { background: #FEF08A; color: #18181B; padding: 0 3px; border-radius: 2px; }
+.card-note-body del { color: #6B7280; }
+.card-note-body a.md-link { color: var(--accent, #0071E3); text-decoration: underline; }
+.card-note-body hr.md-hr { border: none; border-top: 1px solid #D4D4D8; margin: 7px 0; }
+.card-note-body blockquote.md-blockquote {
+  border-left: 2.5px solid #9CA3AF; margin: 0 0 6px; padding: 2px 8px;
+  color: #4B5563; background: rgba(0, 0, 0, 0.02); border-radius: 0 4px 4px 0;
+}
+.card-note-body .md-callout {
+  border-left: 3px solid #3B82F6; background: rgba(59, 130, 246, 0.07);
+  border-radius: 0 5px 5px 0; padding: 5px 8px; margin: 0 0 6px;
+}
+.card-note-body .md-callout-title {
+  display: flex; align-items: center; gap: 5px; font-weight: 700; font-size: 10px;
+  color: #1D4ED8; margin-bottom: 3px; text-transform: capitalize;
+}
+.card-note-body .md-callout-body { font-size: 10px; line-height: 1.45; }
+.card-note-body .md-callout-tip, .card-note-body .md-callout-hint { border-left-color: #10B981; background: rgba(16, 185, 129, 0.08); }
+.card-note-body .md-callout-tip .md-callout-title, .card-note-body .md-callout-hint .md-callout-title { color: #047857; }
+.card-note-body .md-callout-warning, .card-note-body .md-callout-caution { border-left-color: #F59E0B; background: rgba(245, 158, 11, 0.09); }
+.card-note-body .md-callout-warning .md-callout-title, .card-note-body .md-callout-caution .md-callout-title { color: #B45309; }
+.card-note-body .md-callout-danger, .card-note-body .md-callout-important, .card-note-body .md-callout-bug { border-left-color: #EF4444; background: rgba(239, 68, 68, 0.08); }
+.card-note-body .md-callout-danger .md-callout-title, .card-note-body .md-callout-important .md-callout-title, .card-note-body .md-callout-bug .md-callout-title { color: #B91C1C; }
+.card-note-body .md-callout-example { border-left-color: #8B5CF6; background: rgba(139, 92, 246, 0.08); }
+.card-note-body .md-callout-example .md-callout-title { color: #6D28D9; }
+.card-note-body .md-table-wrap { overflow-x: auto; margin: 0 0 6px; }
+.card-note-body table.md-table { width: 100%; border-collapse: collapse; font-size: 9.5px; }
+.card-note-body table.md-table th, .card-note-body table.md-table td {
+  border: 1px solid #D4D4D8; padding: 3px 6px; text-align: left;
+}
+.card-note-body table.md-table th { background: #F4F4F5; font-weight: 700; color: #18181B; }
+.card-note-body .md-math-block { margin: 4px 0 6px; text-align: center; overflow-x: auto; }
+.card-note-body .md-math-inline { display: inline; }
 
 /* ---- standalone formula cards ---- */
 .card-formulas-standalone { display: flex; flex-direction: column; gap: 10mm; padding: 4mm 0; }
