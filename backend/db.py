@@ -185,17 +185,76 @@ int main() {
 DEFAULT_SNIPPETS = [
     dict(
         title="Guide: Markdown Notes & Reference Cards",
-        subtitle="How to write formulas, edge-case checklists & notes",
+        subtitle="Obsidian-grade Markdown showcase: math, tables, callouts & checklists",
         complexity="Card Guide",
         topic_id="data-structures",
         sort_order=5,
         verified=1,
         kind="note",
-        notes="""### How to Use Reference Cards & Notes
-* **What are Note Cards?** Note cards let you store theoretical formulas, edge-case checklists, and algorithm cheat-sheets directly in your codebook.
-* **Markdown Formatting:** Write in clean markdown with **bold**, *italics*, bulleted checklists, and code snippets.
-* **Math Formulas:** Supports mathematical notations like $O(N \\log N)$, $\\sum_{i=1}^n i = \\frac{n(n+1)}{2}$, and modular equations.
-* **Card Themes:** Switch between **Craft.do** (clean, tactile), **IDE Window** (macOS terminal styling), and **Academic** (IEEE monograph) in the Styles tab!""",
+        notes=r"""# ICPC Algorithm Cheat Sheet
+## 1. Text Formatting & Math
+Use **Segment Tree** with *lazy propagation*, ***combined emphasis***, ~~deprecated approach~~, and ==key contest insight==.
+Inline code like `O(N log N)` or `dp_table_max` renders cleanly without breaking underscores.
+Reference: [CP-Algorithms](https://cp-algorithms.com)
+
+Inline math: $T(N) = O(N \log N)$ and $N \le 2 \cdot 10^5$.
+
+Block math:
+$$
+\sum_{i=1}^{n} i = \frac{n(n+1)}{2}, \qquad \binom{n}{k} \equiv \frac{n!}{k!(n-k)!} \pmod{10^9+7}
+$$
+
+---
+
+## 2. Complexity Comparison Table
+| Algorithm | Time | Space | Notes |
+| :--- | :---: | ---: | :--- |
+| Segment Tree | $O(\log N)$ | $O(4N)$ | Point/Range query |
+| Fenwick (BIT) | $O(\log N)$ | $O(N)$ | ==Fastest constant== |
+| Sparse Table | $O(1)$ | $O(N \log N)$ | Idempotent only |
+
+---
+
+## 3. Obsidian Callouts & Blockquote
+> Standard blockquote: Keep templates short, verified, and bug-free.
+
+> [!tip] Pro Contest Tip
+> Always use `1LL << bit` instead of `1 << bit` for 64-bit masks.
+
+> [!warning] Common WA Trap
+> Watch out for integer overflow when $a \cdot b > 2^{31} - 1$.
+
+> [!important] Memory Limit Check
+> Check array sizes before submitting: `2e5 * 20` `long long` fits easily in 256 MB.
+
+---
+
+## 4. Checklists, Nested & Numbered Lists
+- [x] Verify `build()` base case
+- [x] Test `push()` for lazy tags
+  - Nested sub-item A
+  - Nested sub-item B
+- [ ] Stress test against brute force
+
+1. Read constraints carefully
+2. Derive recurrence relation
+3. Code & test edge cases ($N = 0, 1$)
+
+---
+
+## 5. Code Block Inside Note
+```cpp
+// Fenced C++ block ($ inside code stays literal)
+long long modpow(long long a, long long b, long long m) {
+  long long res = 1;
+  while (b > 0) {
+    if (b & 1) res = (res * a) % m;
+    a = (a * a) % m;
+    b >>= 1;
+  }
+  return res;
+}
+```""",
     ),
     dict(
         title="Segment tree",
@@ -666,13 +725,19 @@ def init_db():
             (DEFAULT_BOILERPLATE_CODE,),
         )
 
-    # Ensure sample notes and template snippets are present for guest AND all registered users
+    # Seed sample notes/template snippets once per user (skip if already seeded so deletions persist across restarts)
     all_users = ["guest"] + [r["id"] for r in conn.execute("SELECT id FROM users").fetchall()]
     for uid in all_users:
+        seeded = conn.execute(
+            "SELECT value FROM settings WHERE user_id = ? AND key = 'starter_pack_seeded'",
+            (uid,)
+        ).fetchone()
+        if seeded and str(seeded["value"]).strip() == "1":
+            continue
         for s in DEFAULT_SNIPPETS:
             if s.get("kind") == "note" or "splitmix" in s.get("title", "").lower():
                 exists = conn.execute(
-                    "SELECT 1 FROM snippets WHERE user_id = ? AND title = ? AND deleted_at IS NULL",
+                    "SELECT 1 FROM snippets WHERE user_id = ? AND title = ?",
                     (uid, s["title"])
                 ).fetchone()
                 if not exists:
@@ -691,6 +756,10 @@ def init_db():
                              s.get("sort_order", 100), s.get("code", ""), s.get("notes", ""),
                              s.get("formulas", "[]"), s.get("language", "cpp"), s.get("kind", "code")),
                         )
+        conn.execute(
+            "INSERT OR REPLACE INTO settings (user_id, key, value) VALUES (?, 'starter_pack_seeded', '1')",
+            (uid,),
+        )
 
     # Seed institutions from JSON if missing
     import json
