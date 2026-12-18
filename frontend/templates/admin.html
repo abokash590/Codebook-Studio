@@ -1771,14 +1771,14 @@
 
 <!-- Modal: Codebook A4 PDF Inspector & Live Preview -->
 <div class="modal-overlay" id="codebook-inspector-modal">
-  <div class="modal-card modal-card-lg" style="max-width: 1100px; width: 95vw; height: 92vh; max-height: 94vh; display: flex; flex-direction: column; padding: 20px 24px; border-radius: 14px; background: var(--bg-card);">
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; border-bottom: 1px solid var(--border-subtle); padding-bottom: 12px; gap: 12px;">
+  <div class="modal-card modal-card-lg" style="max-width: 1100px; width: 95vw; height: 92vh; max-height: 94vh; display: flex; flex-direction: column; padding: 20px 24px; border-radius: 14px; background: #FFFFFF; color: #0F172A; box-shadow: 0 24px 60px rgba(0,0,0,0.28);">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; border-bottom: 1px solid #E2E8F0; padding-bottom: 12px; gap: 12px;">
       <div style="min-width: 0;">
         <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 3px;">
-          <h3 class="modal-title" id="inspector-modal-title" style="margin: 0; font-size: 16px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Team Codebook A4 Preview</h3>
+          <h3 class="modal-title" id="inspector-modal-title" style="margin: 0; font-size: 16px; font-weight: 700; color: #0F172A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Team Codebook A4 Preview</h3>
           <span id="inspector-modal-badge" class="badge-pill-inline" style="font-size: 11px;"></span>
         </div>
-        <p class="modal-text" id="inspector-modal-sub" style="margin: 0; font-size: 12.5px; color: var(--text-dim);"></p>
+        <p class="modal-text" id="inspector-modal-sub" style="margin: 0; font-size: 12.5px; color: #475569;"></p>
       </div>
       <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
         <a id="inspector-pdf-newtab-btn" class="btn-table-action" style="text-decoration: none; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; padding: 6px 12px;" href="#" target="_blank" title="Open A4 PDF in a dedicated tab">
@@ -1800,8 +1800,8 @@
       </div>
       <iframe id="inspector-pdf-frame" style="width: 100%; height: 100%; border: none; display: block;" src="about:blank"></iframe>
     </div>
-    <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border-subtle); padding-top: 12px; margin-top: 12px;">
-      <span id="inspector-meta-info" style="font-size: 12px; color: var(--text-dim); font-family: var(--font-mono);"></span>
+    <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #E2E8F0; padding-top: 12px; margin-top: 12px;">
+      <span id="inspector-meta-info" style="font-size: 12px; color: #475569; font-family: var(--font-mono);"></span>
       <button class="btn-action-ghost" onclick="closeCodebookInspector()">Close</button>
     </div>
   </div>

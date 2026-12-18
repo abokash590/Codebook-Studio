@@ -2036,14 +2036,6 @@ def api_admin_codebook_preview_pdf(snapshot_id):
 
     snap_pdf = OUTPUT_DIR / f"{snapshot_id}.pdf"
     if not snap_pdf.exists():
-        user_pdf = OUTPUT_DIR / f"codebook_{row['user_id']}.pdf"
-        if user_pdf.exists():
-            try:
-                shutil.copyfile(user_pdf, snap_pdf)
-            except Exception:
-                pass
-
-    if not snap_pdf.exists():
         try:
             content = json.loads(row["content_json"]) if row["content_json"] else {}
             build_codebook_pdf(user_id=row["user_id"], output_path=snap_pdf, snapshot_content=content)
@@ -2052,6 +2044,7 @@ def api_admin_codebook_preview_pdf(snapshot_id):
 
     resp = make_response(send_file(snap_pdf, as_attachment=False, mimetype="application/pdf"))
     resp.headers["Content-Disposition"] = f'inline; filename="{clean_filename}"'
+    resp.headers["Cache-Control"] = "private, max-age=300"
     resp.headers["X-Frame-Options"] = "SAMEORIGIN"
     return resp
 
@@ -2071,18 +2064,11 @@ def api_admin_codebook_export_pdf(snapshot_id):
 
     snap_pdf = OUTPUT_DIR / f"{snapshot_id}.pdf"
     if not snap_pdf.exists():
-        user_pdf = OUTPUT_DIR / f"codebook_{row['user_id']}.pdf"
-        if user_pdf.exists():
-            try:
-                shutil.copyfile(user_pdf, snap_pdf)
-            except Exception:
-                pass
-        else:
-            try:
-                content = json.loads(row["content_json"]) if row["content_json"] else {}
-                build_codebook_pdf(user_id=row["user_id"], output_path=snap_pdf, snapshot_content=content)
-            except Exception:
-                pass
+        try:
+            content = json.loads(row["content_json"]) if row["content_json"] else {}
+            build_codebook_pdf(user_id=row["user_id"], output_path=snap_pdf, snapshot_content=content)
+        except Exception:
+            pass
 
     if snap_pdf.exists():
         return send_file(snap_pdf, as_attachment=True, download_name=clean_filename, mimetype="application/pdf")

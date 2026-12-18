@@ -656,7 +656,7 @@ def _cover_html(style: str, book_title: str, team_name: str, institution_name: s
     return _cover_html("sketch", book_title, team_name, institution_name, accent_color)
 
 
-def build_css(code_font, page_size, accent_color, institution_name, team_name, show_header, template_accent_color="#0071E3"):
+def build_css(code_font, page_size, accent_color, institution_name, team_name, show_header, template_accent_color="#0071E3", code_theme="github-light"):
     resolved_family = code_font if code_font in CODE_FONT_FILES else DEFAULT_CODE_FONT
     page_size_css = PAGE_SIZE_CSS.get(page_size, PAGE_SIZE_CSS[DEFAULT_PAGE_SIZE])
     font_faces = build_font_faces_css(code_font)
@@ -945,10 +945,8 @@ body {{ font-family: 'Inter', sans-serif; color: #2C2C2A; margin: 0; }}
   overflow-wrap: normal;
 }}
 
-/* Subtle paper-grain texture — 4% opacity, well below the 5% ceiling */
+/* Clean crisp white PDF canvas (no dot-grid artifacts) */
 body {{
-  background-image: radial-gradient(rgba(60,55,40,0.55) 0.5px, transparent 0.5px);
-  background-size: 3px 3px;
   background-color: #ffffff;
 }}
 
@@ -1631,6 +1629,7 @@ def build_codebook_pdf(exclude_unverified: bool = False, layout: dict | None = N
     institution_name = settings.get("institution_name") or ""
     book_title = settings.get("book_title") or "Contest Codebook"
     code_font = settings.get("code_font", DEFAULT_CODE_FONT)
+    code_theme = settings.get("code_theme", "github-light")
     page_size = settings.get("page_size", DEFAULT_PAGE_SIZE)
     accent_color = settings.get("accent_color", "#2C2C2A")
     boilerplate_code = settings.get("boilerplate_code", "")
@@ -1797,7 +1796,7 @@ def build_codebook_pdf(exclude_unverified: bool = False, layout: dict | None = N
     index_html = ""
     index_html = ""
 
-    css = build_css(code_font, page_size, accent_color, institution_name, team_name, show_header, template_accent_color=template_accent_color)
+    css = build_css(code_font, page_size, accent_color, institution_name, team_name, show_header, template_accent_color=template_accent_color, code_theme=code_theme)
     css += f"""
 /* Template page has its own independent accent color (Settings > Template
    accent), separate from the book's main accent color. Scoped to .boilerplate
@@ -1810,6 +1809,36 @@ def build_codebook_pdf(exclude_unverified: bool = False, layout: dict | None = N
 .boilerplate-window {{ border-left-color: {template_accent_color}; }}
 """
     css += SYNTAX_HIGHLIGHT_CSS
+    _CODE_THEME_PALETTES = {
+        "github-light":  ("#FFFFFF", "#CF222E", "#0A3069", "#6E7781", "#8250DF"),
+        "catppuccin":    ("#EFF1F5", "#8839EF", "#40A02B", "#9CA0B0", "#1E66F5"),
+        "tokyo-night":   ("#F5F6F8", "#8C4351", "#485E30", "#8A899E", "#34548A"),
+        "nord":          ("#ECEFF4", "#5E81AC", "#A3BE8C", "#7B88A1", "#88C0D0"),
+        "one-light":     ("#FAFAFA", "#A626A4", "#50A14F", "#A0A1A7", "#4078F2"),
+        "dracula-light": ("#F8F8F2", "#BD93F9", "#16A34A", "#6272A4", "#E11D48"),
+        "mono-clean":    ("#FFFFFF", "#09090B", "#52525B", "#A1A1AA", "#27272A"),
+        "cream":         ("#FAF8F5", "#6B46C1", "#2F855A", "#8C857B", "#C05621"),
+        "sand-light":    ("#F5EDD8", "#7B5E2A", "#4A7A2B", "#8A8070", "#8B3A3A"),
+        "solarized-light": ("#FDF6E3", "#859900", "#2AA198", "#93A1A1", "#268BD2"),
+        "parchment":     ("#F8F3E3", "#5C3A1E", "#3A6B35", "#9A8C7A", "#7A2E2E"),
+    }
+    _tbg, _tkw, _tstr, _tcm, _tfn = _CODE_THEME_PALETTES.get(
+        (code_theme or "github-light").strip().lower(),
+        _CODE_THEME_PALETTES["github-light"],
+    )
+    css += f"""
+.card-code, .boilerplate-code, .card-theme-craft .card-code, .card-theme-ide .card-code,
+.card-theme-academic .card-code, .card-theme-craft .boilerplate-code, .card-theme-ide .boilerplate-code,
+.card-theme-academic .boilerplate-code {{ background: {_tbg} !important; }}
+.card-code .k, .card-code .kt, .card-code .kd, .card-code .kn, .card-code .kr,
+.boilerplate-code .k, .boilerplate-code .kt, .boilerplate-code .kd, .boilerplate-code .kn, .boilerplate-code .kr {{ color: {_tkw}; }}
+.card-code .s, .card-code .s1, .card-code .s2, .card-code .sc,
+.boilerplate-code .s, .boilerplate-code .s1, .boilerplate-code .s2, .boilerplate-code .sc {{ color: {_tstr}; }}
+.card-code .c, .card-code .c1, .card-code .cm, .card-code .cp,
+.boilerplate-code .c, .boilerplate-code .c1, .boilerplate-code .cm, .boilerplate-code .cp {{ color: {_tcm}; }}
+.card-code .nf, .card-code .fm, .card-code .mi, .card-code .mf, .card-code .mh,
+.boilerplate-code .nf, .boilerplate-code .fm, .boilerplate-code .mi, .boilerplate-code .mf, .boilerplate-code .mh {{ color: {_tfn}; }}
+"""
     css += "\n/* PDF outline bookmarks + index page-number targets (P1.1) */\n"
     css += "\n".join(bookmark_css_rules)
     css += """
@@ -1822,26 +1851,38 @@ def build_codebook_pdf(exclude_unverified: bool = False, layout: dict | None = N
 .index-pagenum::after { content: target-counter(attr(href), page); }
 """
 
-    html_str = f"""<!DOCTYPE html>
-<html><head><meta charset="utf-8">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
-<style>{css}</style></head>
-<body>{cover_html}{boilerplate_html}{index_html}{''.join(sections_html)}
-<script>
-document.addEventListener("DOMContentLoaded", function() {{
-  if (typeof renderMathInElement === "function") {{
-    renderMathInElement(document.body, {{
+    has_math = any(
+        ("$" in (s.get("notes") or "") if isinstance(s, dict) else "$" in (s["notes"] or ""))
+        for s in all_snippets
+    )
+    katex_head = ""
+    katex_script = ""
+    if has_math:
+        katex_head = (
+            '<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">\n'
+            '<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>\n'
+            '<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>'
+        )
+        katex_script = """<script>
+document.addEventListener("DOMContentLoaded", function() {
+  if (typeof renderMathInElement === "function") {
+    renderMathInElement(document.body, {
       delimiters: [
-        {{left: "$$", right: "$$", display: true}},
-        {{left: "$", right: "$", display: false}}
+        {left: "$$", right: "$$", display: true},
+        {left: "$", right: "$", display: false}
       ],
       throwOnError: false
-    }});
-  }}
-}});
-</script>
+    });
+  }
+});
+</script>"""
+
+    html_str = f"""<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+{katex_head}
+<style>{css}</style></head>
+<body>{cover_html}{boilerplate_html}{index_html}{''.join(sections_html)}
+{katex_script}
 </body></html>"""
 
     OUTPUT_DIR.mkdir(exist_ok=True)
